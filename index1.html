@@ -1,0 +1,1285 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nairobi Smart Intersection AI | COM 316 A6</title>
+<script src="https://aframe.io/releases/1.7.1/aframe.min.js"></script>
+<style>
+:root{--bg:#070d17;--panel:#101c2b;--panel2:#17283c;--line:#2a4058;--text:#edf5ff;--muted:#91a6bf;--orange:#ff8a24;--green:#35df91;--red:#ff5364;--yellow:#ffd166;--blue:#57b5ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px Inter,Segoe UI,Arial,sans-serif}
+header{height:68px;position:fixed;z-index:30;top:0;left:0;right:0;padding:12px 20px;background:rgba(7,15,27,.93);backdrop-filter:blur(12px);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
+.brand{font-size:19px;font-weight:900;letter-spacing:1.2px}.brand span{color:var(--orange)}
+.sub{color:var(--muted);font-size:10px;letter-spacing:1.5px;margin-top:5px}
+.online{color:var(--green);font-weight:800;font-size:11px;white-space:nowrap}
+main{position:fixed;inset:0;max-width:none;margin:0;padding:0}
+main>section{position:absolute;inset:0}
+.metrics{position:absolute;z-index:20;top:82px;left:16px;width:min(690px,calc(100vw - 380px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.metric,.panel{background:rgba(10,24,40,.9);border:1px solid var(--line);border-radius:12px;padding:13px}
+.metric small{color:var(--muted);font-size:10px;letter-spacing:.8px}.metric strong{display:block;font-size:22px;margin-top:7px}
+.scene-wrap{position:absolute;inset:0;width:100%;height:100%;background:#101e2d;overflow:hidden}
+a-scene{display:block!important;position:absolute!important;inset:0!important;width:100%!important;height:100%!important}
+a-scene canvas.a-canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}
+.controls{position:absolute;z-index:25;left:16px;bottom:16px;width:350px;max-width:calc(100vw - 390px);max-height:52vh;overflow-y:auto;padding:10px;background:rgba(8,20,34,.9);border:1px solid #49627a;border-radius:13px;box-shadow:0 12px 35px #0006;backdrop-filter:blur(8px)}
+.control-group{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.control-group:last-child{margin-bottom:0}
+.control-caption{width:100%;font-size:10px;color:#9bb0c6;font-weight:800;letter-spacing:.8px;margin:0 0 3px}
+button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:8px 9px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer}
+button:hover{border-color:var(--orange)}button.primary{background:var(--orange);color:#15100a;border-color:var(--orange)}button.danger{border-color:#8e3542;color:#ffb5bd}
+button:disabled{opacity:.5;cursor:not-allowed}
+#startBtn{background:#159b68;border-color:#20c987;color:white}
+#sirenBtn.active{background:#9b2634;border-color:#ff5964;color:white}
+#autoDetectBtn.active{border-color:#20c987;color:#8fffc6}
+#speedControls,#navControls{display:flex;gap:6px;flex-wrap:wrap}
+#speedControls button.active,#navControls button.active{background:var(--orange);color:#17100a;border-color:var(--orange)}
+.right{position:fixed;z-index:24;right:14px;top:82px;bottom:14px;width:330px;overflow:auto;display:flex;flex-direction:column;gap:11px;padding:9px;background:rgba(7,18,31,.93);backdrop-filter:blur(12px);border:1px solid #3a526b;border-radius:14px}
+.panel{background:rgba(18,35,54,.96)}
+.panel h3{font-size:12px;letter-spacing:.8px;margin:0 0 11px}
+.junctions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.junction{background:var(--panel2);padding:10px;border-radius:8px;border:1px solid #243a52}
+.junction b{font-size:11px}.junction small{display:block;color:var(--muted);font-size:9px;margin:5px 0}
+.phase{display:inline-block;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:900;background:#263c52}
+.phase.ns{color:#9bd5ff}.phase.ew{color:#a3f4c9}.phase.emergency{color:#ffd166;background:#4a321d}
+.barrow{display:grid;grid-template-columns:24px 1fr 22px;gap:7px;align-items:center;font-size:10px;color:var(--muted);margin-top:5px}
+.bar{height:7px;background:#26394d;border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--orange);width:0}
+.decision{background:var(--panel2);border-left:3px solid var(--orange);padding:11px;font-size:11px;line-height:1.6}
+.decision strong{color:var(--orange)}
+.trace,.log{max-height:180px;overflow:auto;font-size:10px;line-height:1.55}
+.trace div,.log div{padding:5px 0;border-bottom:1px solid #25384c}
+.fired{color:var(--green)}.rejected{color:#8194aa}
+.statusline{font-size:10px;color:var(--muted);line-height:1.6}
+.slider-row{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:9px 0 4px}
+input[type=range]{width:100%;accent-color:var(--orange)}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mini{background:var(--panel2);padding:8px;border-radius:7px}.mini small{display:block;color:var(--muted);font-size:9px}.mini b{font-size:15px}
+footer{display:none}
+@media(max-width:850px){.right{width:270px;right:8px;top:76px;bottom:8px}.metrics{width:calc(100vw - 290px);grid-template-columns:1fr 1fr;top:78px;left:8px}.controls{left:8px;bottom:8px;width:300px;max-width:calc(100vw - 290px);max-height:45vh;padding:7px}}
+@media(max-width:620px){header{height:58px;padding:9px 12px}.brand{font-size:13px}.sub{font-size:8px}.right{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:25vh;max-height:220px}.metrics{top:65px;left:8px;width:calc(100vw - 16px);grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.metric{padding:6px}.metric small{font-size:8px}.metric strong{font-size:15px;margin-top:3px}.controls{left:8px;bottom:calc(25vh + 16px);width:calc(100vw - 16px);max-width:none;max-height:30vh;padding:7px}.controls button{padding:7px 5px;font-size:9px}}
+</style>
+</head>
+<body>
+<header>
+ <div><div class="brand">NAIROBI <span>SMART INTERSECTION AI</span></div><div class="sub">COM 316 · CASE STUDY A6 · REINFORCEMENT LEARNING + TEMPORAL LOGIC</div></div>
+ <div class="online">● SIMULATION ONLINE</div>
+</header>
+<main>
+<section>
+ <div class="metrics">
+  <div class="metric"><small>ACTIVE VEHICLES</small><strong id="mVehicles">24</strong></div>
+  <div class="metric"><small>NETWORK QUEUE</small><strong id="mQueue">0</strong></div>
+  <div class="metric"><small>MEAN WAIT</small><strong id="mWait">0.0s</strong></div>
+  <div class="metric"><small>RULES FIRED</small><strong id="mRules">0</strong></div>
+ </div>
+ <div class="scene-wrap">
+  <a-scene embedded vr-mode-ui="enabled:false" renderer="antialias:true;colorManagement:true" background="color:#9db5c5" shadow="type:pcfsoft">
+   <a-assets><a-mixin id="carbody" geometry="primitive:box;width:1.35;height:.52;depth:.72" material="roughness:.72"></a-mixin></a-assets>
+   <a-entity light="type:ambient;intensity:.82"></a-entity>
+   <a-entity light="type:directional;intensity:1.05;castShadow:true" position="-12 24 15"></a-entity>
+   <a-plane position="0 -.16 0" rotation="-90 0 0" width="58" height="46" color="#496b55"></a-plane>
+   <a-box position="0 -.02 -17" width="50" height=".18" depth="8" color="#b5b7ad"></a-box>
+   <a-box position="0 -.02 17" width="50" height=".18" depth="8" color="#b5b7ad"></a-box>
+   <a-box position="-23 -.02 0" width="8" height=".18" depth="40" color="#b5b7ad"></a-box>
+   <a-box position="23 -.02 0" width="8" height=".18" depth="40" color="#b5b7ad"></a-box>
+   <a-box position="0 0 -8" width="48" height=".16" depth="10" color="#303943"></a-box>
+   <a-box position="0 0 8" width="48" height=".16" depth="10" color="#303943"></a-box>
+   <a-box position="-10 0 0" width="10" height=".16" depth="40" color="#303943"></a-box>
+   <a-box position="10 0 0" width="10" height=".16" depth="40" color="#303943"></a-box>
+   <a-box position="0 .095 -12.7" width="48" height=".035" depth=".12" color="#e7dfbd"></a-box>
+   <a-box position="0 .095 -3.3" width="48" height=".035" depth=".12" color="#e7dfbd"></a-box>
+   <a-box position="0 .095 3.3" width="48" height=".035" depth=".12" color="#e7dfbd"></a-box>
+   <a-box position="0 .095 12.7" width="48" height=".035" depth=".12" color="#e7dfbd"></a-box>
+   <a-box position="-15.3 .095 0" width=".12" height=".035" depth="40" color="#e7dfbd"></a-box>
+   <a-box position="-4.7 .095 0" width=".12" height=".035" depth="40" color="#e7dfbd"></a-box>
+   <a-box position="4.7 .095 0" width=".12" height=".035" depth="40" color="#e7dfbd"></a-box>
+   <a-box position="15.3 .095 0" width=".12" height=".035" depth="40" color="#e7dfbd"></a-box>
+   <a-box position="0 .105 -8" width="47" height=".025" depth=".12" color="#ffb52e"></a-box>
+   <a-entity id="roadMarks"></a-entity><a-entity id="crossings"></a-entity>
+   <a-entity id="buildings"></a-entity><a-entity id="trees"></a-entity>
+   <a-entity id="signals"></a-entity><a-entity id="vehicles"></a-entity><a-entity id="emergencyRoot"></a-entity>
+   <a-entity id="xaiBoard" position="20 5.4 0">
+    <a-plane width="5.4" height="1.75" color="#071525" material="opacity:.94"></a-plane>
+    <a-entity id="xaiText" text="value:AI SIGNAL REASONING;align:center;anchor:center;color:#ffffff;width:6.4;wrapCount:48" position="0 .12 .04"></a-entity>
+   </a-entity>
+   <a-entity id="mainCamera" camera="active:true" position="0 36 40" rotation="-42 0 0" look-controls="enabled:false" wasd-controls="enabled:false"><a-cursor visible="false"></a-cursor></a-entity>
+  </a-scene>
+ </div>
+ <div class="controls">
+  <div class="control-group"><div class="control-caption">SIMULATION</div>
+   <button id="startBtn">▶ START CITY</button><button id="pauseBtn">Ⅱ PAUSE</button><button id="resetBtn" class="danger">↻ RESET</button><button id="addTraffic">＋ ADD TRAFFIC</button><button id="autoDetectBtn" class="active">AUTO DETECTION: ON</button>
+  </div>
+  <div class="control-group"><div class="control-caption">EMERGENCY RESPONSE</div>
+   <button class="primary" id="spawnEmergency">🚑 DISPATCH AMBULANCE</button><button id="spawnFire">🚒 DISPATCH FIRE ENGINE</button><button id="sirenBtn" disabled title="Dispatch an emergency vehicle first">🔊 SIREN: OFF</button>
+  </div>
+  <div class="control-group"><div class="control-caption">CAMERA NAVIGATION</div><div id="navControls"><button id="overviewBtn" class="active">CITY OVERVIEW</button><button id="topBtn">TOP VIEW</button><button id="followBtn">FOLLOW EMERGENCY</button></div></div>
+  <div class="control-group"><div class="control-caption">SIMULATION SPEED</div><div id="speedControls"><button data-speed="1" class="active">1× NORMAL</button><button data-speed="2">2× FAST</button><button data-speed="4">4× VERY FAST</button><button data-speed="8">8× MAX</button></div></div>
+  <div class="control-group"><button id="trainAI">⚙ TRAIN 4 Q-LEARNING AGENTS</button></div>
+ </div>
+</section>
+<aside class="right">
+ <div class="panel"><h3>NAIROBI CBD · ILLUSTRATIVE FOUR-JUNCTION NETWORK</h3><div class="junctions" id="junctionCards"></div></div>
+ <div class="panel"><h3>HYBRID AI CONTROL DECISION</h3><div class="decision" id="decision">Initialising the knowledge base and learning agents…</div></div>
+ <div class="panel"><h3>EXPLAINABLE AI · PROOF TRACE</h3><div class="trace" id="ruleTrace">Waiting for first inference cycle…</div></div>
+ <div class="panel">
+  <h3>FOUR LOCATION-BASED Q-LEARNING AGENTS</h3>
+  <div id="learningStatus" class="statusline">Each named Nairobi junction has its own independent Q-learning traffic-signal agent.</div>
+  <div class="slider-row"><span>Exploration (ε)</span><b id="epsValue">0.20</b></div><input id="epsilon" type="range" min="0" max=".8" step=".05" value=".2">
+  <div class="slider-row"><span>Learning rate (α)</span><b id="alphaValue">0.15</b></div><input id="alpha" type="range" min=".05" max=".8" step=".05" value=".15">
+  <div class="stats-grid" style="margin-top:10px"><div class="mini"><small>LEARNED STATES</small><b id="learnedStates">0</b></div><div class="mini"><small>TRAINING EPISODES</small><b id="episodes">0</b></div></div>
+ </div>
+ <div class="panel"><h3>NETWORK PERFORMANCE</h3><div class="stats-grid">
+  <div class="mini"><small>VEHICLES PASSED</small><b id="passed">0</b></div><div class="mini"><small>TOTAL WAIT TICKS</small><b id="waitTicks">0</b></div>
+  <div class="mini"><small>EMERGENCY STATUS</small><b id="emStatus">STANDBY</b></div><div class="mini"><small>CONTROL MODE</small><b id="mode">ADAPTIVE</b></div>
+ </div></div>
+ <div class="panel"><h3>EVENT LOG</h3><div class="log" id="eventLog">System boot complete.</div></div>
+</aside>
+</main>
+<footer>COM 316 A6 ACADEMIC SIMULATION · SYNTHETIC TRAFFIC ENVIRONMENT · NOT CONNECTED TO REAL SIGNAL INFRASTRUCTURE</footer>
+
+<script>
+'use strict';
+
+const $=id=>document.getElementById(id);
+const scene=document.querySelector('a-scene');
+const roots={cars:$('vehicles'),signals:$('signals'),buildings:$('buildings'),trees:$('trees'),marks:$('roadMarks'),crossings:$('crossings'),emergency:$('emergencyRoot')};
+
+const junctions=[
+{id:'J1',name:'KENYATTA AVENUE × UHURU HIGHWAY',shortName:'KENYATTA AVE × UHURU HWY',x:-10,z:-8,phase:'NS',timer:0,wait:0,transition:null,transitionTimer:0,pendingPhase:null,agent:new Map()},
+{id:'J2',name:'UHURU HIGHWAY × UNIVERSITY WAY',shortName:'UHURU HWY × UNIVERSITY WAY',x:10,z:-8,phase:'EW',timer:0,wait:0,transition:null,transitionTimer:0,pendingPhase:null,agent:new Map()},
+{id:'J3',name:'KENYATTA AVENUE × MOI AVENUE',shortName:'KENYATTA AVE × MOI AVE',x:-10,z:8,phase:'EW',timer:0,wait:0,transition:null,transitionTimer:0,pendingPhase:null,agent:new Map()},
+{id:'J4',name:'MOI AVENUE × HAILE SELASSIE AVENUE',shortName:'MOI AVE × HAILE SELASSIE AVE',x:10,z:8,phase:'NS',timer:0,wait:0,transition:null,transitionTimer:0,pendingPhase:null,agent:new Map()}
+];
+
+let vehicles=[],ambulance=null,paused=true,tick=0,passed=0,totalWait=0,waitSamples=0,episodeCount=0,trained=false,ruleFires=0;
+let simSpeed=1,cameraMode='overview',autoDetection=true,incidentClock=0,trainingWorker=null;
+let sirenOn=false,sirenContext=null,sirenOsc=null,sirenGain=null,sirenPulse=null,beaconPulse=null,beaconFlip=false;
+const camera=$('mainCamera');
+const ACTIONS=['NS','EW'];
+
+/* =========================================================
+   INTERSECTION RESERVATION AND COLLISION PREVENTION
+========================================================= */
+
+const INTERSECTION_CONFIG={
+ approachDistance:4.8,
+ releaseDistance:4.8,
+ vehicleSafetyGap:.65,
+ emergencySafetyRadius:4.5
+};
+
+junctions.forEach(j=>{
+ j.occupant=null;
+ j.occupancyAxis=null;
+ j.totalReservations=0;
+ j.blockedEntries=0;
+});
+
+function vehicleLength(v){
+ if(v.type==='bus')return 2.8;
+ if(v.type==='matatu')return 1.75;
+ return 1.35;
+}
+
+function vehicleDistanceToJunction(v,j){
+ const position=v.axis==='x'?v.x:v.z;
+ const center=v.axis==='x'?j.x:j.z;
+ return (center-position)*v.dir;
+}
+
+function vehicleInsideJunction(v,j){
+ return Math.abs(v.x-j.x)<3.5&&Math.abs(v.z-j.z)<3.5;
+}
+
+function releaseReservation(v){
+ if(!v.reservedJunction)return;
+ const j=v.reservedJunction;
+ if(j.occupant===v){
+  j.occupant=null;
+  j.occupancyAxis=null;
+ }
+ v.reservedJunction=null;
+}
+
+function clearStaleReservations(){
+ junctions.forEach(j=>{
+  if(j.occupant&&!vehicles.includes(j.occupant)){
+   j.occupant=null;
+   j.occupancyAxis=null;
+  }
+ });
+}
+
+function emergencyOccupiesJunction(j){
+ if(!ambulance)return false;
+ return Math.abs(ambulance.x-j.x)<INTERSECTION_CONFIG.emergencySafetyRadius&&
+        Math.abs(ambulance.z-j.z)<INTERSECTION_CONFIG.emergencySafetyRadius;
+}
+
+function reserveIntersection(v,j){
+ if(j.occupant&&j.occupant!==v){
+  j.blockedEntries++;
+  return false;
+ }
+ if(emergencyOccupiesJunction(j)){
+  j.blockedEntries++;
+  return false;
+ }
+ j.occupant=v;
+ j.occupancyAxis=v.axis;
+ j.totalReservations++;
+ v.reservedJunction=j;
+ return true;
+}
+
+function hasSafeFollowingDistance(v){
+ const position=v.axis==='x'?v.x:v.z;
+ return !vehicles.some(other=>{
+  if(other===v||other.axis!==v.axis)return false;
+  const laneDifference=v.axis==='x'?other.z-v.z:other.x-v.x;
+  if(Math.abs(laneDifference)>=.65)return false;
+  const otherPosition=v.axis==='x'?other.x:other.z;
+  const distance=(otherPosition-position)*v.dir;
+  const requiredGap=(vehicleLength(v)+vehicleLength(other))/2+INTERSECTION_CONFIG.vehicleSafetyGap;
+  return distance>0&&distance<requiredGap;
+ });
+}
+
+function canEnterIntersection(v,j){
+ const axisPhase=v.axis==='x'?'EW':'NS';
+ if(v.reservedJunction===j&&j.occupant===v)return true;
+ if(j.transition||j.phase!==axisPhase)return false;
+ return reserveIntersection(v,j);
+}
+
+/* =========================================================
+   GENERAL HELPERS AND CITY BUILDING
+========================================================= */
+
+function log(msg){
+ const e=$('eventLog');
+ e.innerHTML=`<div>• ${new Date().toLocaleTimeString()} — ${msg}</div>`+e.innerHTML;
+}
+
+function el(tag,attrs,parent){
+ const n=document.createElement(tag);
+ for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+ parent.appendChild(n);
+ return n;
+}
+
+function box(parent,x,y,z,w,h,d,color){
+ return el('a-box',{position:`${x} ${y} ${z}`,width:w,height:h,depth:d,color,shadow:'cast:true;receive:true'},parent);
+}
+
+function buildRoadDetails(){
+ for(const z of [-8,8])for(let x=-23;x<=23;x+=3.2)box(roots.marks,x,.105,z,1.55,.025,.09,'#e5dfc5');
+ for(const x of [-10,10])for(let z=-19;z<=19;z+=3.2)box(roots.marks,x,.105,z,.09,.025,1.55,'#e5dfc5');
+ junctions.forEach(j=>{
+  for(let k=-3;k<=3;k++){
+   box(roots.crossings,j.x+k*.55,.13,j.z-3.9,.27,.035,.95,'#f3f3e9');
+   box(roots.crossings,j.x+k*.55,.13,j.z+3.9,.27,.035,.95,'#f3f3e9');
+   box(roots.crossings,j.x-3.9,.13,j.z+k*.55,.95,.035,.27,'#f3f3e9');
+   box(roots.crossings,j.x+3.9,.13,j.z+k*.55,.95,.035,.27,'#f3f3e9');
+  }
+ });
+}
+
+function building(x,z,w,d,h,color){
+ const b=el('a-entity',{position:`${x} 0 ${z}`},roots.buildings);
+ box(b,0,h/2,0,w,h,d,color);
+ box(b,0,h+.08,0,w+.18,.16,d+.18,'#26384a');
+ for(let y=1.1;y<h-.3;y+=1.35){
+  box(b,0,y,d/2+.012,w*.78,.35,.035,'#8db0c5');
+  box(b,0,y,-d/2-.012,w*.78,.35,.035,'#8db0c5');
+ }
+}
+
+function tree(x,z){
+ const t=el('a-entity',{position:`${x} 0 ${z}`},roots.trees);
+ el('a-cylinder',{position:'0 .65 0',radius:.16,height:1.3,color:'#72543b'},t);
+ el('a-sphere',{position:'0 1.65 0',radius:.85,color:'#2f8058'},t);
+}
+
+function buildCity(){
+ const colors=['#62798b','#718696','#536a7c','#8a8069','#536d70','#6e7487'];
+ const blocks=[[-21,-17,5,5,7],[-14,-18,5,4,4],[-3,-18,5,5,8],[7,-18,5,4,5],[20,-17,5,5,8],[-21,-1,5,5,6],[-3,-1,5,5,5],[7,-1,5,5,8],[20,-1,5,5,5],[-21,17,5,5,7],[-14,18,5,4,4],[-3,18,5,5,8],[7,18,5,4,5],[20,17,5,5,7]];
+ blocks.forEach((b,i)=>building(b[0],b[1],b[2],b[3],b[4],colors[i%colors.length]));
+ for(let x=-24;x<=24;x+=5){tree(x,-13.4);tree(x,13.4);}
+ for(let z=-19;z<=19;z+=5){tree(-16.3,z);tree(16.3,z);}
+}
+
+function makeSignal(j){
+ const g=el('a-entity',{position:`${j.x+3.05} 0 ${j.z+3.05}`},roots.signals);
+ el('a-cylinder',{position:'0 1.15 0',radius:.12,height:2.3,color:'#27323c'},g);
+ el('a-box',{position:'0 2.42 0',width:.62,height:1.48,depth:.42,color:'#111820'},g);
+ const lamps={};
+ ['red','yellow','green'].forEach((c,i)=>{
+  lamps[c]=el('a-sphere',{position:`0 ${2.91-i*.49} .235`,radius:.17,color:c,material:`emissive:${c};emissiveIntensity:.15`},g);
+ });
+ j.lamps=lamps;
+ j.phaseLabel=el('a-entity',{text:'value:NS GREEN;align:center;color:#ffffff;width:4'},g);
+ j.phaseLabel.setAttribute('position','0 3.45 0');
+ j.locationLabel=el('a-entity',{text:`value:${j.id} · ${j.shortName};align:center;anchor:center;color:#ffd08a;width:7;wrapCount:24;side:double`},g);
+ j.locationLabel.setAttribute('position','0 4.25 0');
+}
+
+function showSignalState(j,state){
+ Object.entries(j.lamps||{}).forEach(([name,node])=>node.setAttribute('material',`emissive:${name};emissiveIntensity:.035`));
+ if(state==='YELLOW'){
+  j.lamps.yellow?.setAttribute('material','emissive:yellow;emissiveIntensity:1.8');
+  j.phaseLabel?.setAttribute('text','value:YELLOW · CLEAR JUNCTION;align:center;color:#ffffff;width:4');
+ }else if(state==='ALL_RED'){
+  j.lamps.red?.setAttribute('material','emissive:red;emissiveIntensity:1.7');
+  j.phaseLabel?.setAttribute('text','value:ALL RED · SAFETY CLEARANCE;align:center;color:#ffffff;width:4');
+ }else{
+  j.lamps.green?.setAttribute('material','emissive:green;emissiveIntensity:1.65');
+  j.lamps.red?.setAttribute('material','emissive:red;emissiveIntensity:.035');
+  j.phaseLabel?.setAttribute('text',`value:${state} GREEN · ${state==='NS'?'EW':'NS'} RED;align:center;color:#ffffff;width:4`);
+ }
+}
+
+function setSignal(j,phase){
+ j.phase=phase;j.transition=null;j.transitionTimer=0;j.pendingPhase=null;
+ showSignalState(j,phase);
+}
+
+function requestPhase(j,nextPhase,force=false){
+ if(!['NS','EW'].includes(nextPhase))return;
+ if(j.transition){
+  if(j.pendingPhase!==nextPhase&&force)j.pendingPhase=nextPhase;
+  return;
+ }
+ if(j.phase===nextPhase)return;
+ if(!force&&j.timer<45)return;
+ j.pendingPhase=nextPhase;j.transition='YELLOW';j.transitionTimer=0;
+ showSignalState(j,'YELLOW');
+}
+
+function advanceSignals(){
+ junctions.forEach(j=>{
+  if(!j.transition)return;
+  j.transitionTimer++;
+  if(j.transition==='YELLOW'&&j.transitionTimer>=8){
+   j.transition='ALL_RED';j.transitionTimer=0;showSignalState(j,'ALL_RED');
+  }else if(j.transition==='ALL_RED'&&j.transitionTimer>=4){
+   const next=j.pendingPhase||j.phase;
+   setSignal(j,next);j.timer=0;
+   log(`${j.id} signal changed safely to ${next} green.`);
+  }
+ });
+}
+
+/* =========================================================
+   VEHICLE CREATION AND TRAFFIC SENSORS
+========================================================= */
+
+function createCar(x,z,axis,dir,type='car'){
+ const root=el('a-entity',{position:`${x} .18 ${z}`},roots.cars);
+ const color=type==='matatu'?'#f2b632':type==='bus'?'#3e9fd5':['#e7edf3','#d95d66','#4d9ce3','#a68bd8','#45b98a'][Math.floor(Math.random()*5)];
+ const length=vehicleLength({type});
+ box(root,0,.3,0,length,.55,.78,color);
+ box(root,-.08,.65,0,length*.52,.22,.7,'#b8d8e9');
+ for(const wx of [-length*.32,length*.32])for(const wz of [-.4,.4]){
+  el('a-cylinder',{position:`${wx} .12 ${wz}`,rotation:'90 0 0',radius:.17,height:.08,color:'#15191f'},root);
+ }
+ if(type==='matatu')box(root,0,.61,-.02,.55,.08,.84,'#f8df75');
+ const v={el:root,x,z,axis,dir,type,speed:type==='bus'?.045:type==='matatu'?.065:.075,wait:0,passed:false,reservedJunction:null};
+ vehicles.push(v);
+ return v;
+}
+
+function seedTraffic(){
+ vehicles.forEach(v=>{
+  releaseReservation(v);
+  v.el.remove();
+ });
+ vehicles=[];
+ junctions.forEach(j=>{j.occupant=null;j.occupancyAxis=null;});
+ const lanes=[
+ [-22,-10.1,'x',1],[-17,-10.1,'x',1],[-3,-10.1,'x',1],[16,-10.1,'x',1],
+ [22,-5.9,'x',-1],[15,-5.9,'x',-1],[1,-5.9,'x',-1],[-15,-5.9,'x',-1],
+ [-22,5.9,'x',1],[-12,5.9,'x',1],[3,5.9,'x',1],[17,5.9,'x',1],
+ [22,10.1,'x',-1],[13,10.1,'x',-1],[0,10.1,'x',-1],[-15,10.1,'x',-1],
+ [-13,-20,'z',1],[-13,-15,'z',1],[-13,1,'z',1],[-13,17,'z',1],
+ [-7,20,'z',-1],[-7,14,'z',-1],[-7,-2,'z',-1],[-7,-17,'z',-1],
+ [7,-20,'z',1],[7,-13,'z',1],[7,3,'z',1],[7,17,'z',1],
+ [13,20,'z',-1],[13,14,'z',-1],[13,-2,'z',-1],[13,-17,'z',-1]
+ ];
+ lanes.forEach((p,i)=>createCar(p[0],p[1],p[2],p[3],i%7===0?'matatu':i%11===0?'bus':'car'));
+}
+
+function queueAt(j,axis){
+ return vehicles.filter(v=>v.axis===axis&&
+  Math.abs((axis==='x'?v.z-j.z:v.x-j.x)-(v.dir===1?-2.1:2.1))<1.15&&
+  Math.abs((axis==='x'?v.x-j.x:v.z-j.z))<7).length;
+}
+
+function closestJunction(v){
+ return junctions.filter(j=>v.axis==='x'?Math.abs(v.z-j.z)<2.5:Math.abs(v.x-j.x)<3.3)
+ .sort((a,b)=>Math.abs((v.axis==='x'?v.x:v.z)-(v.axis==='x'?a.x:a.z))-Math.abs((v.axis==='x'?v.x:v.z)-(v.axis==='x'?b.x:b.z)))[0];
+}
+
+function isRedAt(v,j){
+ const axisPhase=v.axis==='x'?'EW':'NS';
+ return !!j.transition||j.phase!==axisPhase;
+}
+
+/* =========================================================
+   PRODUCTION RULE KNOWLEDGE BASE — 26 RULES
+========================================================= */
+
+function emergencyPriorityJunctions(){
+ if(!ambulance)return [];
+ const current=ambulance.currentJunction,next=ambulance.route[ambulance.routeIndex];
+ const nextJ=junctions.find(j=>Math.abs(j.x-next.x)<.1&&Math.abs(j.z-next.z)<.1);
+ return [current,nextJ].filter((j,i,a)=>j&&a.indexOf(j)===i);
+}
+
+const rules=[
+{id:'R01',label:'Emergency vehicle detected on route',key:'emergency',conditions:['emergency','emergencyRoute'],action:'PREEMPT_EMERGENCY',priority:100,cf:.99},
+{id:'R02',label:'Emergency corridor requested',key:'emergencyRoute',conditions:['emergency','emergencyRoute'],action:'CLEAR_EMERGENCY_CORRIDOR',priority:99,cf:.99},
+{id:'R03',label:'Cross-traffic conflict risk',key:'collisionRisk',conditions:['collisionRisk','approachConflict'],action:'HOLD_CONFLICTING_TRAFFIC_RED',priority:98,cf:.99},
+{id:'R04',label:'Pedestrian crossing occupied',key:'pedestrian',conditions:['pedestrian','approachConflict'],action:'PROTECT_PEDESTRIAN',priority:97,cf:.98},
+{id:'R05',label:'North-south queue critical',key:'nsCritical',conditions:['nsCritical','nsHigher'],action:'GRANT_NS_PRIORITY',priority:80,cf:.92},
+{id:'R06',label:'East-west queue critical',key:'ewCritical',conditions:['ewCritical','ewHigher'],action:'GRANT_EW_PRIORITY',priority:80,cf:.92},
+{id:'R07',label:'North-south queue exceeds east-west',key:'nsHigher',conditions:['nsHigher','nsQueue'],action:'GRANT_NS_PRIORITY',priority:66,cf:.88},
+{id:'R08',label:'East-west queue exceeds north-south',key:'ewHigher',conditions:['ewHigher','ewQueue'],action:'GRANT_EW_PRIORITY',priority:66,cf:.88},
+{id:'R09',label:'North-south wait is excessive',key:'nsWait',conditions:['nsWait','nsExpired'],action:'EXTEND_NS_GREEN',priority:64,cf:.87},
+{id:'R10',label:'East-west wait is excessive',key:'ewWait',conditions:['ewWait','ewExpired'],action:'EXTEND_EW_GREEN',priority:64,cf:.87},
+{id:'R11',label:'Both approaches are congested',key:'bothBusy',conditions:['bothBusy','highDemand'],action:'BALANCE_GREEN_TIME',priority:62,cf:.86},
+{id:'R12',label:'Traffic demand is low',key:'lowDemand',conditions:['lowDemand','stableFlow'],action:'USE_SHORT_CYCLE',priority:35,cf:.82},
+{id:'R13',label:'North-south demand is moderate',key:'nsModerate',conditions:['nsModerate','nsHigher'],action:'ADJUST_NS_GREEN',priority:43,cf:.83},
+{id:'R14',label:'East-west demand is moderate',key:'ewModerate',conditions:['ewModerate','ewHigher'],action:'ADJUST_EW_GREEN',priority:43,cf:.83},
+{id:'R15',label:'Severe queue imbalance',key:'imbalance',conditions:['imbalance','highDemand'],action:'PRIORITISE_LONGER_QUEUE',priority:59,cf:.86},
+{id:'R16',label:'Downstream spillback detected',key:'spillback',conditions:['spillback','highDemand'],action:'PREVENT_QUEUE_SPILLBACK',priority:91,cf:.96},
+{id:'R17',label:'Sensor confidence is low',key:'sensorUncertain',conditions:['sensorUncertain','defaultSafe'],action:'USE_SAFE_FIXED_CYCLE',priority:89,cf:.72},
+{id:'R18',label:'Traffic flow is stable',key:'stableFlow',conditions:['stableFlow','lowDemand'],action:'MAINTAIN_CURRENT_PHASE',priority:30,cf:.90},
+{id:'R19',label:'North-south green duration expired',key:'nsExpired',conditions:['nsExpired','nsQueue'],action:'SWITCH_TO_EW',priority:51,cf:.90},
+{id:'R20',label:'East-west green duration expired',key:'ewExpired',conditions:['ewExpired','ewQueue'],action:'SWITCH_TO_NS',priority:51,cf:.90},
+{id:'R21',label:'Night low-volume profile',key:'nightMode',conditions:['nightMode','lowDemand'],action:'ENABLE_NIGHT_PLAN',priority:25,cf:.82},
+{id:'R22',label:'Public transport priority',key:'busPriority',conditions:['busPriority','priorityDemand'],action:'GRANT_BUS_PRIORITY',priority:73,cf:.90},
+{id:'R23',label:'Roadworks reduce capacity',key:'roadWorks',conditions:['roadWorks','highDemand'],action:'REDUCE_APPROACH_CAPACITY',priority:87,cf:.95},
+{id:'R24',label:'Adverse weather reduces capacity',key:'badWeather',conditions:['badWeather','highDemand'],action:'APPLY_WEATHER_ADJUSTMENT',priority:56,cf:.83},
+{id:'R25',label:'No exceptional condition is present',key:'defaultSafe',conditions:['defaultSafe','stableFlow'],action:'CONTINUE_ADAPTIVE_CONTROL',priority:10,cf:.75},
+{id:'R26',label:'Emergency vehicle has cleared',key:'emergencyCleared',conditions:['emergencyCleared','defaultSafe'],action:'RESTORE_NORMAL_CONTROL',priority:94,cf:.96}
+];
+
+function factsFor(j){
+ const ns=queueAt(j,'z'),ew=queueAt(j,'x'),total=ns+ew;
+ const nsWait=vehicles.some(v=>v.axis==='z'&&v.wait>35&&Math.abs(v.x-j.x)<3.3);
+ const ewWait=vehicles.some(v=>v.axis==='x'&&v.wait>35&&Math.abs(v.z-j.z)<2.4);
+ const emergencyJunctions=emergencyPriorityJunctions();
+ const nearbyBus=vehicles.some(v=>v.type==='bus'&&Math.abs(v.x-j.x)<5&&Math.abs(v.z-j.z)<5);
+ const hour=new Date().getHours();
+ const nightMode=hour<6||hour>=22;
+ const sensorUncertain=!Number.isFinite(ns)||!Number.isFinite(ew);
+ const spillback=total>=8;
+ const collisionRisk=vehicles.some(v=>
+  v.axis==='x'&&Math.abs(v.x-j.x)<2.2&&Math.abs(v.z-j.z)<2.2&&
+  vehicles.some(o=>o!==v&&o.axis==='z'&&Math.abs(o.x-j.x)<2.2&&Math.abs(o.z-j.z)<2.2)
+ );
+ const pedestrian=false,roadWorks=false,badWeather=false;
+ const f={
+  emergency:emergencyJunctions.includes(j),
+  emergencyRoute:emergencyJunctions.includes(j),
+  collisionRisk,pedestrian,nsQueue:ns,ewQueue:ew,
+  nsCritical:ns>=4,ewCritical:ew>=4,
+  nsHigher:ns>ew+1,ewHigher:ew>ns+1,
+  nsWait,ewWait,bothBusy:ns>=3&&ew>=3,
+  lowDemand:total<=2,
+  nsModerate:ns>=2&&ns<4,ewModerate:ew>=2&&ew<4,
+  imbalance:Math.abs(ns-ew)>=4,spillback,sensorUncertain,
+  stableFlow:total<4,
+  nsExpired:j.phase==='NS'&&j.timer>=100,
+  ewExpired:j.phase==='EW'&&j.timer>=100,
+  nightMode,busPriority:nearbyBus,roadWorks,badWeather,
+  defaultSafe:true,emergencyCleared:false,highDemand:total>=6,
+  approachConflict:collisionRisk||pedestrian,
+  emergencyConflict:emergencyJunctions.includes(j)&&collisionRisk
+ };
+ f.criticalApproach=f.nsCritical||f.ewCritical;
+ f.priorityDemand=f.emergency||f.busPriority||f.criticalApproach;
+ return f;
+}
+
+function combineCF(values){
+ let cf=0;
+ for(const value of values){
+  const x=Math.max(-1,Math.min(1,value));
+  if(cf>=0&&x>=0)cf=cf+x*(1-cf);
+  else if(cf<=0&&x<=0)cf=cf+x*(1+cf);
+  else cf=(cf+x)/(1-Math.min(Math.abs(cf),Math.abs(x)));
+ }
+ return Math.max(-1,Math.min(1,cf));
+}
+
+function validateAction(action,f,j){
+ if(f.emergency&&!['PREEMPT_EMERGENCY','CLEAR_EMERGENCY_CORRIDOR','HOLD_CONFLICTING_TRAFFIC_RED'].includes(action))
+  return {ok:false,reason:'Emergency priority constraint'};
+ if((f.collisionRisk||f.pedestrian)&&['GRANT_NS_PRIORITY','GRANT_EW_PRIORITY','SWITCH_TO_NS','SWITCH_TO_EW'].includes(action))
+  return {ok:false,reason:'Conflict/pedestrian safety constraint'};
+ if(j.transition&&action!=='HOLD_CONFLICTING_TRAFFIC_RED')
+  return {ok:false,reason:'Signal clearance transition in progress'};
+ return {ok:true,reason:'Predicate constraints satisfied'};
+}
+
+function forwardChain(f){
+ const facts={...f},proofs=[];
+ let changed=true,round=0;
+ while(changed&&round<8){
+  changed=false;round++;
+  const derived=[
+   {key:'criticalApproach',test:x=>x.nsCritical||x.ewCritical,from:['nsCritical','ewCritical']},
+   {key:'priorityDemand',test:x=>x.emergency||x.busPriority||x.criticalApproach,from:['emergency','busPriority','criticalApproach']},
+   {key:'highDemand',test:x=>(x.nsQueue+x.ewQueue)>=6,from:['nsQueue','ewQueue']},
+   {key:'approachConflict',test:x=>x.collisionRisk||x.pedestrian,from:['collisionRisk','pedestrian']},
+   {key:'emergencyConflict',test:x=>x.emergency&&x.collisionRisk,from:['emergency','collisionRisk']}
+  ];
+  for(const d of derived){
+   if(!facts[d.key]&&d.test(facts)){
+    facts[d.key]=true;
+    proofs.push(`${d.key} derived from ${d.from.join(' AND ')}`);
+    changed=true;
+   }
+  }
+ }
+ return {facts,proofs,rounds:round};
+}
+
+function backwardChain(goal,facts,depth=0,seen=new Set()){
+ if(depth>6||seen.has(goal))return {proved:false,path:[]};
+ if(facts[goal]===true)return {proved:true,path:[`FACT ${goal}`]};
+ const rule=rules.find(r=>r.action===goal);
+ if(!rule)return {proved:false,path:[]};
+ const next=new Set(seen);next.add(goal);
+ const paths=[];
+ for(const condition of rule.conditions){
+  const proof=backwardChain(condition,facts,depth+1,next);
+  if(!proof.proved)return {proved:false,path:[]};
+  paths.push(...proof.path);
+ }
+ return {proved:true,path:[...paths,`RULE ${rule.id} ⇒ ${goal}`]};
+}
+
+function infer(baseFacts,j){
+ const chained=forwardChain(baseFacts),f=chained.facts;
+ let matched=rules.filter(r=>r.id!=='R25'&&r.conditions.every(k=>f[k]===true));
+ const exceptional=['emergency','collisionRisk','pedestrian','spillback','sensorUncertain','roadWorks','badWeather'];
+ const exception=exceptional.some(k=>f[k]===true);
+ if(!matched.length&&!exception&&f.defaultSafe)matched=[rules.find(r=>r.id==='R25')];
+ if(!matched.length)matched=[rules.find(r=>r.id==='R25')];
+ const safety=matched.filter(r=>['PREEMPT_EMERGENCY','CLEAR_EMERGENCY_CORRIDOR','HOLD_CONFLICTING_TRAFFIC_RED','PROTECT_PEDESTRIAN','PREVENT_QUEUE_SPILLBACK','USE_SAFE_FIXED_CYCLE'].includes(r.action));
+ let chosen=(safety.length?safety:matched).slice().sort((a,b)=>b.priority-a.priority)[0]||rules[24];
+ const constraint=validateAction(chosen.action,f,j);
+ if(!constraint.ok)chosen=rules.find(r=>r.action==='HOLD_CONFLICTING_TRAFFIC_RED')||rules[2];
+ const proof=backwardChain(chosen.action,f);
+ const certainty=combineCF(matched.map(r=>r.cf*(r.priority/100)));
+ return {matched,chosen,cf:certainty,exception,facts:f,proof,chained,constraint};
+}
+
+/* =========================================================
+   FOUR Q-LEARNING AGENTS
+========================================================= */
+
+function stateKey(f,j){
+ return `${Math.min(4,Math.floor(f.nsQueue/2))}|${Math.min(4,Math.floor(f.ewQueue/2))}|${j.phase}`;
+}
+
+function qAction(j,f,explore=false){
+ const key=stateKey(f,j);
+ if(!j.agent.has(key))j.agent.set(key,{NS:0,EW:0});
+ const q=j.agent.get(key);
+ if(explore&&Math.random()<Number($('epsilon').value))return ACTIONS[Math.floor(Math.random()*2)];
+ return q.NS>=q.EW?'NS':'EW';
+}
+
+/* =========================================================
+   HYBRID INFERENCE AND SIGNAL CONTROL
+========================================================= */
+
+function updateAI(){
+ let allRules=0,trace=[],first=null;
+ const emergencyJunctions=emergencyPriorityJunctions();
+
+ junctions.forEach(j=>{
+  const f=factsFor(j),result=infer(f,j);
+  allRules+=result.matched.length;
+  let desired=j.phase;
+
+  if(emergencyJunctions.includes(j)){
+   desired=ambulance.routeAxisPhase;
+   requestPhase(j,desired,true);
+  }else{
+   const learned=trained?qAction(j,f):null;
+   const nsScore=f.nsQueue*1.25+(f.nsWait?3:0);
+   const ewScore=f.ewQueue*1.25+(f.ewWait?3:0);
+
+   if(result.chosen.action==='GRANT_NS_PRIORITY'||result.chosen.action==='EXTEND_NS_GREEN'||result.chosen.action==='ADJUST_NS_GREEN')desired='NS';
+   else if(result.chosen.action==='GRANT_EW_PRIORITY'||result.chosen.action==='EXTEND_EW_GREEN'||result.chosen.action==='ADJUST_EW_GREEN')desired='EW';
+   else if(result.chosen.action==='BALANCE_GREEN_TIME'||result.chosen.action==='PRIORITISE_LONGER_QUEUE')desired=nsScore>=ewScore?'NS':'EW';
+   else if(learned)desired=learned;
+   else if(j.timer>=100)desired=j.phase==='NS'?'EW':'NS';
+
+   if(j.timer>=130&&desired===j.phase)desired=j.phase==='NS'?'EW':'NS';
+   requestPhase(j,desired,false);
+  }
+
+  if(!first)first={j,f,result};
+  const phaseText=j.transition?`${j.transition} → ${j.pendingPhase||j.phase}`:`${j.phase} GREEN`;
+
+  trace.push(`<div class="${result.matched.length?'fired':'rejected'}"><b>${j.id}</b> · ${result.chosen.id} ${result.chosen.action}<br>Queues NS ${f.nsQueue} / EW ${f.ewQueue} · ${phaseText}<br>CF ${result.cf.toFixed(2)} · ${result.matched.map(r=>r.id).join(', ')||'default'}<br>Forward: ${result.chained.proofs.join('; ')||'No new predicates'}<br>Backward proof: ${result.proof.proved?result.proof.path.join(' → '):'Direct rule antecedent match'}<br>Constraint: ${result.constraint.reason}</div>`);
+ });
+
+ ruleFires+=allRules;
+ $('mRules').textContent=ruleFires;
+ $('ruleTrace').innerHTML=trace.join('');
+
+ if(first){
+  const {j,f,result}=first;
+  $('decision').innerHTML=`<strong>${ambulance?'EMERGENCY GREEN-WAVE COORDINATION':'LIVE HYBRID SIGNAL CONTROL'}</strong><br>${j.id} · ${j.name}<br>Selected: <b>${j.transition?j.transition+' → '+j.pendingPhase:j.phase+' GREEN'}</b><br>Rule: ${result.chosen.id} — ${result.chosen.label}<br>Combined certainty: ${result.cf.toFixed(2)}<br>Queue state: NS ${f.nsQueue} · EW ${f.ewQueue}<br>Control: ${trained?'Q-learning policy + symbolic safety rules':'queue-aware symbolic controller'}`;
+  $('xaiText').setAttribute('text','value:AI SIGNAL JUSTIFICATION\n'+j.id+' · '+(j.transition?j.transition+' → '+j.pendingPhase:j.phase+' GREEN')+'\nRule '+result.chosen.id+': '+result.chosen.label+'\nQueues NS '+f.nsQueue+' / EW '+f.ewQueue+'\nCertainty '+result.cf.toFixed(2)+'\n'+(ambulance?'Emergency green wave coordinated across route':'Queue-aware adaptive signal control'));
+ }
+ updateCards();
+}
+
+function updateCards(){
+ $('junctionCards').innerHTML=junctions.map(j=>{
+  const ns=queueAt(j,'z'),ew=queueAt(j,'x'),em=emergencyPriorityJunctions().includes(j);
+  const signalText=j.transition?`${j.transition} → ${j.pendingPhase}`:j.phase+' GREEN';
+  const lock=j.occupant?'RESERVED':'CLEAR';
+  return `<div class="junction"><b>${j.id} · ${j.shortName}</b><small>${j.name}</small><small>NS queue: ${ns} · EW queue: ${ew}</small><div class="barrow"><span>NS</span><div class="bar"><i style="width:${Math.min(100,ns*17)}%"></i></div><b>${ns}</b></div><div class="barrow"><span>EW</span><div class="bar"><i style="width:${Math.min(100,ew*17)}%"></i></div><b>${ew}</b></div><small>Intersection: ${lock} · Blocked entries: ${j.blockedEntries}</small><span class="phase ${em?'emergency':j.phase.toLowerCase()}">${em?'🚨 ROUTE PRIORITY · ':''}${signalText}</span></div>`;
+ }).join('');
+
+ const q=vehicles.filter(v=>v.wait>0).length;
+ $('mVehicles').textContent=vehicles.length+(ambulance?1:0);
+ $('mQueue').textContent=q;
+ $('mWait').textContent=(waitSamples?totalWait/waitSamples/20:0).toFixed(1)+'s';
+ $('passed').textContent=passed;
+ $('waitTicks').textContent=totalWait;
+ $('emStatus').textContent=ambulance?(ambulance.isFire?'FIRE ENGINE ACTIVE':'AMBULANCE ACTIVE'):'STANDBY';
+ $('mode').textContent=ambulance?'PRE-EMPTION':trained?'HYBRID RL':'ADAPTIVE';
+}
+
+/* =========================================================
+   VEHICLE MOVEMENT WITH INTERSECTION RESERVATIONS
+========================================================= */
+
+function stepVehicle(v){
+ const junction=closestJunction(v);
+
+ if(junction){
+  const distance=vehicleDistanceToJunction(v,junction);
+
+  // Release the lock only after the vehicle has cleared the junction.
+  if(v.reservedJunction===junction&&distance < -INTERSECTION_CONFIG.releaseDistance){
+   releaseReservation(v);
+  }
+
+  // A vehicle approaching the junction must reserve it before crossing.
+  // Once it has passed the centre, it is allowed to finish clearing.
+  if(distance>=0&&distance<=INTERSECTION_CONFIG.approachDistance){
+   const alreadyReserved=v.reservedJunction===junction&&junction.occupant===v;
+
+   if(!alreadyReserved){
+    if(isRedAt(v,junction)||!canEnterIntersection(v,junction)){
+     v.wait++;
+     totalWait++;
+     waitSamples++;
+     return;
+    }
+   }
+  }
+
+  // Do not allow ordinary traffic to enter the emergency vehicle's
+  // immediate junction area.
+  if(emergencyOccupiesJunction(junction)&&!vehicleInsideJunction(v,junction)){
+   const distanceToEmergency=Math.hypot(v.x-ambulance.x,v.z-ambulance.z);
+   if(distanceToEmergency<INTERSECTION_CONFIG.emergencySafetyRadius+1){
+    v.wait++;
+    totalWait++;
+    waitSamples++;
+    return;
+   }
+  }
+ }
+
+ // Keep a safe physical gap between vehicles travelling in the same lane.
+ if(!hasSafeFollowingDistance(v)){
+  v.wait++;
+  totalWait++;
+  waitSamples++;
+  return;
+ }
+
+ v.wait=0;
+
+ if(v.axis==='x')v.x+=v.dir*v.speed;
+ else v.z+=v.dir*v.speed;
+
+ v.el.setAttribute('position',`${v.x} .18 ${v.z}`);
+
+ if(Math.abs(v.x)>26||Math.abs(v.z)>22){
+  releaseReservation(v);
+  v.el.remove();
+  vehicles=vehicles.filter(other=>other!==v);
+  passed++;
+ }
+}
+
+/* =========================================================
+   SIMULATION LOOP
+========================================================= */
+
+function step(){
+ if(paused)return;
+
+ tick++;
+ clearStaleReservations();
+ junctions.forEach(j=>j.timer++);
+
+ if(autoDetection&&!ambulance){
+  incidentClock++;
+  if(incidentClock>900&&Math.random()<.0015){
+   incidentClock=0;
+   log('AUTOMATIC INCIDENT DETECTOR: synthetic emergency beacon and stopped-vehicle telemetry detected. Classifying priority response.');
+   dispatch(Math.random()<.72?'ambulance':'fire');
+  }
+ }
+
+ advanceSignals();
+ vehicles.slice().forEach(stepVehicle);
+
+ if(ambulance){
+  const current=ambulance.currentJunction;
+
+  if(current&&(current.transition||current.phase!==ambulance.routeAxisPhase)){
+   ambulance.el.setAttribute('position',`${ambulance.x} .2 ${ambulance.z}`);
+  }else{
+   const target=ambulance.route[ambulance.routeIndex];
+   const dx=target.x-ambulance.x,dz=target.z-ambulance.z;
+   const distance=Math.hypot(dx,dz),travel=Math.min(distance,ambulance.speed);
+
+   const pathBlocked=vehicles.some(v=>
+    Math.hypot(v.x-ambulance.x,v.z-ambulance.z)<1.65||
+    (distance>.01&&Math.hypot(
+     v.x-(ambulance.x+dx/distance*Math.min(2.2,distance)),
+     v.z-(ambulance.z+dz/distance*Math.min(2.2,distance))
+    )<1.55)
+   );
+
+   if(pathBlocked){
+    log('Emergency corridor safety check: emergency vehicle movement held to prevent overlap.');
+   }else if(distance>.001){
+    const heading=Math.atan2(-dz,dx)*180/Math.PI;
+    ambulance.el.setAttribute('rotation',`0 ${heading} 0`);
+    ambulance.x+=(dx/distance)*travel;
+    ambulance.z+=(dz/distance)*travel;
+   }
+
+   ambulance.el.setAttribute('position',`${ambulance.x} .2 ${ambulance.z}`);
+
+   if(distance<=ambulance.speed+.001&&!pathBlocked){
+    ambulance.x=target.x;
+    ambulance.z=target.z;
+    ambulance.currentJunction=junctions.find(j=>Math.abs(j.x-target.x)<.1&&Math.abs(j.z-target.z)<.1)||ambulance.currentJunction;
+    ambulance.routeIndex=(ambulance.routeIndex+1)%ambulance.route.length;
+    const nextTarget=ambulance.route[ambulance.routeIndex];
+    ambulance.routeAxisPhase=Math.abs(nextTarget.x-ambulance.x)>.01?'EW':'NS';
+    log(`Emergency vehicle reached ${ambulance.currentJunction?.id||'junction'}; requesting ${ambulance.routeAxisPhase} green for its next turn.`);
+    updateAI();
+   }
+  }
+ }
+
+ updateFollowCamera();
+ if(tick%10===0){
+  updateAI();
+  updateCards();
+ }
+}
+
+/* =========================================================
+   EMERGENCY VEHICLE LIGHTS, SIREN AND DISPATCH
+========================================================= */
+
+function stopBeaconFlash(){
+ if(beaconPulse)clearInterval(beaconPulse);
+ beaconPulse=null;
+}
+
+function startBeaconFlash(){
+ stopBeaconFlash();
+ if(!ambulance||!ambulance.beacons)return;
+ const interval=Math.max(90,Math.round(520/simSpeed));
+ beaconPulse=setInterval(()=>{
+  if(!ambulance||!ambulance.beacons)return;
+  beaconFlip=!beaconFlip;
+  const [red,blue]=ambulance.beacons;
+  red.setAttribute('material',`emissive:#ff172d;emissiveIntensity:${beaconFlip?2.8:.08}`);
+  blue.setAttribute('material',`emissive:#168bff;emissiveIntensity:${beaconFlip?.08:2.8}`);
+ },interval);
+}
+
+function dispatch(kind='ambulance'){
+ if(ambulance){
+  log('An emergency response vehicle is already active.');
+  return;
+ }
+
+ const isFire=kind==='fire';
+ const root=el('a-entity',{position:'-10 .2 -8'},roots.emergency);
+ const bodyColor=isFire?'#d9272e':'#f4f7fb';
+ const bodyLength=isFire?3.5:2.8;
+
+ box(root,0,.34,0,bodyLength,.68,1.12,bodyColor);
+ box(root,isFire?-.45:-.12,.78,0,isFire?2.05:1.32,.34,1.02,isFire?'#eeeeee':'#c9e8f5');
+ box(root,bodyLength*.31,.79,0,.42,.38,.94,'#83b9d3');
+ box(root,bodyLength*.51,.29,0,.08,.22,.72,'#242c35');
+
+ for(const side of [-1,1])for(const wx of [-bodyLength*.32,bodyLength*.32]){
+  el('a-cylinder',{position:`${wx} .16 ${side*.58}`,rotation:'90 0 0',radius:.23,height:.1,color:'#141a21'},root);
+ }
+
+ if(isFire){
+  box(root,-.55,1.12,0,1.65,.12,.68,'#bfc8d0');
+  box(root,-.55,1.23,-.28,1.7,.07,.07,'#f2f2f2');
+  box(root,-.55,1.23,.28,1.7,.07,.07,'#f2f2f2');
+  for(let k=0;k<6;k++)box(root,-1.28+k*.29,1.23,0,.045,.08,.55,'#7b8995');
+  el('a-cylinder',{position:'-.1 .83 .62',rotation:'90 0 0',radius:.25,height:.18,color:'#f4f4f4'},root);
+ }else{
+  box(root,-.12,.82,.57,.58,.52,.06,'#ffffff');
+  box(root,-.12,.82,.61,.16,.4,.035,'#e32f3c');
+  box(root,-.12,.82,.615,.42,.15,.035,'#e32f3c');
+ }
+
+ box(root,0,1.02,0,.88,.13,.34,'#202a35');
+ const red=el('a-sphere',{position:'-.27 1.15 0',radius:.19,color:'#ff263b',material:'emissive:#ff263b;emissiveIntensity:2.8'},root);
+ const blue=el('a-sphere',{position:'.27 1.15 0',radius:.19,color:'#218dff',material:'emissive:#218dff;emissiveIntensity:.08'},root);
+
+ el('a-entity',{text:`value:${isFire?'FIRE & RESCUE':'AMBULANCE'};align:center;anchor:center;color:#ffffff;width:4;wrapCount:18`,position:'0 1.75 0'},root);
+
+ ambulance={
+  el:root,x:-10,z:-8,kind,isFire,speed:isFire?.09:.105,
+  beacons:[red,blue],
+  route:[{x:10,z:-8},{x:10,z:8},{x:-10,z:8},{x:-10,z:-8}],
+  routeIndex:0,routeAxisPhase:'EW',
+  currentJunction:junctions.find(j=>j.id==='J1')
+ };
+
+ $('sirenBtn').disabled=false;
+ startBeaconFlash();
+
+ emergencyPriorityJunctions().forEach(j=>{
+  j.timer=100;
+  requestPhase(j,'EW',true);
+ });
+
+ log(`${isFire?'Fire engine':'Ambulance'} dispatched on the simulated four-junction loop: J1 → J2 → J4 → J3 → J1. Green-wave priority follows each route leg.`);
+ updateAI();
+ updateCards();
+}
+
+/* =========================================================
+   CAMERA CONTROLS
+========================================================= */
+
+function setCameraMode(mode){
+ cameraMode=mode;
+ if(mode==='overview'){
+  camera.setAttribute('position','0 28 32');
+  camera.setAttribute('rotation','-42 0 0');
+ }else if(mode==='top'){
+  camera.setAttribute('position','0 48 .1');
+  camera.setAttribute('rotation','-90 0 0');
+ }else{
+  const t=ambulance||vehicles[0];
+  if(t){
+   camera.setAttribute('position',`${t.x-9} 9 ${t.z+13}`);
+   camera.setAttribute('rotation','-25 0 0');
+  }
+ }
+ document.querySelectorAll('#navControls button').forEach(b=>b.classList.remove('active'));
+ $(mode==='overview'?'overviewBtn':mode==='top'?'topBtn':'followBtn').classList.add('active');
+}
+
+function updateFollowCamera(){
+ if(cameraMode!=='follow')return;
+ const t=ambulance||vehicles[0];
+ if(!t)return;
+ camera.setAttribute('position',`${t.x-9} 9 ${t.z+13}`);
+}
+
+/* =========================================================
+   SIREN AUDIO
+========================================================= */
+
+function setSirenPulseRate(){
+ if(sirenPulse)clearInterval(sirenPulse);
+ sirenPulse=null;
+ if(!sirenOn||!sirenOsc||!sirenContext)return;
+ let high=false;
+ sirenPulse=setInterval(()=>{
+  if(sirenOsc){
+   high=!high;
+   sirenOsc.frequency.setTargetAtTime(high?980:610,sirenContext.currentTime,.045);
+  }
+ },Math.max(90,Math.round(420/simSpeed)));
+}
+
+function toggleSiren(){
+ if(!ambulance){
+  log('Dispatch an ambulance or fire engine before activating the siren.');
+  return;
+ }
+
+ sirenOn=!sirenOn;
+ const btn=$('sirenBtn');
+ btn.textContent=sirenOn?'🔊 SIREN: ON':'🔊 SIREN: OFF';
+ btn.classList.toggle('active',sirenOn);
+
+ if(sirenOn){
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;
+   if(!AC)throw new Error('Web Audio unavailable');
+   if(!sirenContext)sirenContext=new AC();
+   sirenContext.resume();
+   sirenOsc=sirenContext.createOscillator();
+   sirenGain=sirenContext.createGain();
+   sirenOsc.type='triangle';
+   sirenOsc.frequency.value=610;
+   sirenGain.gain.value=.055;
+   sirenOsc.connect(sirenGain);
+   sirenGain.connect(sirenContext.destination);
+   sirenOsc.start();
+   setSirenPulseRate();
+   log(`Emergency siren activated at ${simSpeed}× simulation speed.`);
+  }catch(e){
+   sirenOn=false;
+   btn.textContent='🔊 SIREN: OFF';
+   btn.classList.remove('active');
+   log('Siren audio could not start. Check browser sound permissions.');
+  }
+ }else{
+  if(sirenPulse)clearInterval(sirenPulse);
+  sirenPulse=null;
+  if(sirenOsc){
+   try{sirenOsc.stop();}catch(e){}
+   sirenOsc.disconnect();
+   sirenOsc=null;
+  }
+  if(sirenGain){
+   sirenGain.disconnect();
+   sirenGain=null;
+  }
+  log('Emergency siren deactivated.');
+ }
+}
+
+function setSpeed(value){
+ simSpeed=value;
+ document.querySelectorAll('#speedControls button').forEach(b=>b.classList.toggle('active',Number(b.dataset.speed)===value));
+ if(sirenOn)setSirenPulseRate();
+ if(ambulance)startBeaconFlash();
+ log(`Simulation speed set to ${value}×. Emergency vehicle movement, beacon flash and siren cadence are synchronised.`);
+}
+
+/* =========================================================
+   Q-LEARNING WEB WORKER TRAINING
+========================================================= */
+
+function trainingState(ns,ew,phase){
+ return `${Math.min(5,Math.floor(ns/2))}|${Math.min(5,Math.floor(ew/2))}|${phase}`;
+}
+
+function train(){
+ if(trainingWorker){
+  trainingWorker.terminate();
+  trainingWorker=null;
+ }
+
+ const button=$('trainAI');
+ button.disabled=true;
+ button.textContent='⌛ TRAINING IN BACKGROUND…';
+ $('learningStatus').textContent='Web Worker is training four independent Q-learning agents. The 3D simulation remains responsive.';
+
+ const workerSource=`
+ self.onmessage=function(e){
+  const {alpha,epsilon,episodes}=e.data;
+  const actions=['NS','EW'],tables=[];
+  let rewardSum=0;
+
+  function state(ns,ew,phase){
+   return Math.min(5,Math.floor(ns/2))+'|'+Math.min(5,Math.floor(ew/2))+'|'+phase;
+  }
+
+  function episode(agent,scenario){
+   let ns=scenario.initialNS,ew=scenario.initialEW,phase=scenario.initialPhase,rewardTotal=0;
+   const gamma=.92;
+
+   for(let t=0;t<48;t++){
+    const key=state(ns,ew,phase);
+    if(!agent.has(key))agent.set(key,{NS:0,EW:0});
+    const q=agent.get(key);
+    const action=Math.random()<epsilon?actions[Math.floor(Math.random()*2)]:(q.NS>=q.EW?'NS':'EW');
+    const boost=t>15&&t<34?1.25:1;
+    const a=(Math.random()<scenario.arrivalNS*boost?1:0)+(Math.random()<scenario.arrivalNS*.22?1:0);
+    const b=(Math.random()<scenario.arrivalEW*boost?1:0)+(Math.random()<scenario.arrivalEW*.22?1:0);
+    let n=Math.min(12,ns+a),w=Math.min(12,ew+b);
+    const switching=action!==phase;
+    if(!switching){
+     if(action==='NS')n=Math.max(0,n-2);
+     else w=Math.max(0,w-2);
+    }
+    const overflow=Math.max(0,ns+a-12)+Math.max(0,ew+b-12);
+    const cost=n+w,reward=-cost*.8-(switching?2.2:0)-overflow*3;
+    rewardTotal+=reward;
+    const nk=state(n,w,action);
+    if(!agent.has(nk))agent.set(nk,{NS:0,EW:0});
+    const nq=agent.get(nk);
+    q[action]+=alpha*(reward+gamma*Math.max(nq.NS,nq.EW)-q[action]);
+    ns=n;ew=w;phase=action;
+   }
+   return rewardTotal;
+  }
+
+  function evaluate(agent,tests,fixed){
+   let total=0;
+   for(const s of tests){
+    let ns=s.initialNS,ew=s.initialEW,phase=s.initialPhase;
+    for(let t=0;t<48;t++){
+     const a=(Math.random()<s.arrivalNS?1:0)+(Math.random()<s.arrivalNS*.22?1:0);
+     const b=(Math.random()<s.arrivalEW?1:0)+(Math.random()<s.arrivalEW*.22?1:0);
+     let n=Math.min(12,ns+a),w=Math.min(12,ew+b);
+     const key=state(ns,ew,phase),q=agent.get(key)||{NS:0,EW:0};
+     const action=fixed?(Math.floor(t/8)%2===0?'NS':'EW'):(q.NS>=q.EW?'NS':'EW');
+     if(action===phase){
+      if(action==='NS')n=Math.max(0,n-2);
+      else w=Math.max(0,w-2);
+     }
+     total+=n+w;
+     ns=n;ew=w;phase=action;
+    }
+   }
+   return total/tests.length;
+  }
+
+  for(let j=0;j<4;j++){
+   const agent=new Map();
+   for(let ep=0;ep<episodes;ep++){
+    const scenario={
+     initialNS:Math.floor(Math.random()*7),
+     initialEW:Math.floor(Math.random()*7),
+     initialPhase:Math.random()<.5?'NS':'EW',
+     arrivalNS:.28+Math.random()*.34,
+     arrivalEW:.28+Math.random()*.34
+    };
+    rewardSum+=episode(agent,scenario);
+   }
+   tables.push([...agent.entries()]);
+  }
+
+  const tests=Array.from({length:100},()=>({
+   initialNS:Math.floor(Math.random()*7),
+   initialEW:Math.floor(Math.random()*7),
+   initialPhase:Math.random()<.5?'NS':'EW',
+   arrivalNS:.28+Math.random()*.34,
+   arrivalEW:.28+Math.random()*.34
+  }));
+
+  const baseline=evaluate(new Map(),tests,true);
+  const learned=tables.reduce((sum,entries)=>sum+evaluate(new Map(entries),tests,false),0)/4;
+  self.postMessage({tables,rewardMean:rewardSum/(episodes*48*4),baseline,learned,episodes});
+ };
+ `;
+
+ const blob=new Blob([workerSource],{type:'text/javascript'});
+ const url=URL.createObjectURL(blob);
+ trainingWorker=new Worker(url);
+
+ trainingWorker.onmessage=e=>{
+  const d=e.data;
+  junctions.forEach((j,i)=>j.agent=new Map(d.tables[i]));
+  trained=true;
+  episodeCount+=d.episodes;
+
+  $('learnedStates').textContent=junctions.reduce((sum,j)=>sum+j.agent.size,0);
+  $('episodes').textContent=episodeCount;
+
+  const improvement=d.baseline>0?((d.baseline-d.learned)/d.baseline)*100:0;
+
+  $('learningStatus').innerHTML=`<b style="color:var(--green)">4 INDEPENDENT AGENTS TRAINED IN WEB WORKER</b><br>${d.episodes.toLocaleString()} episodes per junction · ${episodeCount.toLocaleString()} cumulative episodes per agent<br>Stochastic arrivals, queue capacity, service rates and phase-change penalties included.<br>Mean training reward: ${d.rewardMean.toFixed(2)}<br>Held-out test mean queue-delay: fixed-time ${d.baseline.toFixed(1)} · learned ${d.learned.toFixed(1)}<br>Measured change: ${improvement>=0?'+':''}${improvement.toFixed(1)}% vs fixed-time baseline (100 test scenarios).<br>Emergency and formal safety constraints override learned actions.`;
+
+  button.disabled=false;
+  button.textContent='⚙ RETRAIN 4 Q-LEARNING AGENTS';
+  log(`Web Worker training complete: four independent Q-tables learned. Held-out queue-delay change ${improvement.toFixed(1)}%.`);
+  URL.revokeObjectURL(url);
+  trainingWorker=null;
+  updateAI();
+ };
+
+ trainingWorker.onerror=err=>{
+  button.disabled=false;
+  button.textContent='⚙ TRAIN 4 Q-LEARNING AGENTS';
+  $('learningStatus').textContent='Worker training failed. Check browser support and retry.';
+  log('Q-learning Web Worker error: '+err.message);
+  URL.revokeObjectURL(url);
+  trainingWorker=null;
+ };
+
+ trainingWorker.postMessage({
+  alpha:Number($('alpha').value),
+  epsilon:Number($('epsilon').value),
+  episodes:1200
+ });
+}
+
+/* =========================================================
+   RESET AND INITIALISE
+========================================================= */
+
+function reset(){
+ if(ambulance){
+  ambulance.el.remove();
+  ambulance=null;
+ }
+
+ stopBeaconFlash();
+
+ if(sirenOn){
+  sirenOn=false;
+  if(sirenPulse)clearInterval(sirenPulse);
+  sirenPulse=null;
+  if(sirenOsc){
+   try{sirenOsc.stop();}catch(e){}
+   sirenOsc.disconnect();
+   sirenOsc=null;
+  }
+  if(sirenGain){
+   sirenGain.disconnect();
+   sirenGain=null;
+  }
+ }
+
+ $('sirenBtn').disabled=true;
+ $('sirenBtn').textContent='🔊 SIREN: OFF';
+ $('sirenBtn').classList.remove('active');
+
+ paused=true;
+ tick=0;
+ passed=0;
+ totalWait=0;
+ waitSamples=0;
+ ruleFires=0;
+ incidentClock=0;
+
+ $('pauseBtn').textContent='Ⅱ PAUSE';
+ $('startBtn').textContent='▶ START CITY';
+
+ junctions.forEach((j,i)=>{
+  j.timer=0;
+  j.blockedEntries=0;
+  j.totalReservations=0;
+  j.occupant=null;
+  j.occupancyAxis=null;
+  setSignal(j,i%2?'EW':'NS');
+ });
+
+ seedTraffic();
+ updateAI();
+ updateCards();
+ log('Simulation reset. Learned Q-tables retained; intersection reservations cleared.');
+}
+
+function build(){
+ buildRoadDetails();
+ buildCity();
+ junctions.forEach(makeSignal);
+ seedTraffic();
+ junctions.forEach((j,i)=>setSignal(j,i%2?'EW':'NS'));
+ updateAI();
+ updateCards();
+}
+
+/* =========================================================
+   USER CONTROLS
+========================================================= */
+
+function bindControl(id,handler){
+ const node=$(id);
+ if(node)node.onclick=handler;
+}
+
+bindControl('startBtn',()=>{
+ paused=false;
+ $('pauseBtn').textContent='Ⅱ PAUSE';
+ $('startBtn').textContent='▶ CITY RUNNING';
+ log('City traffic simulation started.');
+});
+
+bindControl('spawnEmergency',()=>dispatch('ambulance'));
+bindControl('spawnFire',()=>dispatch('fire'));
+
+bindControl('autoDetectBtn',()=>{
+ autoDetection=!autoDetection;
+ $('autoDetectBtn').textContent=autoDetection?'AUTO DETECTION: ON':'AUTO DETECTION: OFF';
+ $('autoDetectBtn').classList.toggle('active',autoDetection);
+ incidentClock=0;
+ log(`Synthetic incident detection ${autoDetection?'enabled':'disabled'}.`);
+});
+
+bindControl('sirenBtn',toggleSiren);
+bindControl('overviewBtn',()=>setCameraMode('overview'));
+bindControl('topBtn',()=>setCameraMode('top'));
+bindControl('followBtn',()=>setCameraMode('follow'));
+
+document.querySelectorAll('#speedControls button').forEach(b=>{
+ b.onclick=()=>setSpeed(Number(b.dataset.speed));
+});
+
+bindControl('addTraffic',()=>{
+ const road=Math.floor(Math.random()*4);
+ if(road===0)createCar(-24,-10.1,'x',1,Math.random()<.3?'matatu':'car');
+ if(road===1)createCar(24,-5.9,'x',-1,'car');
+ if(road===2)createCar(-13,-22,'z',1,'car');
+ if(road===3)createCar(13,22,'z',-1,'matatu');
+ log('Vehicle injected into the network.');
+ updateCards();
+});
+
+bindControl('trainAI',train);
+
+bindControl('pauseBtn',()=>{
+ paused=!paused;
+ $('pauseBtn').textContent=paused?'▶ RESUME':'Ⅱ PAUSE';
+ $('startBtn').textContent=paused?'▶ START CITY':'▶ CITY RUNNING';
+ log(paused?'Simulation paused.':'Simulation resumed.');
+});
+
+bindControl('resetBtn',reset);
+
+$('epsilon').oninput=e=>$('epsValue').textContent=Number(e.target.value).toFixed(2);
+$('alpha').oninput=e=>$('alphaValue').textContent=Number(e.target.value).toFixed(2);
+
+/* =========================================================
+   START THE APPLICATION
+========================================================= */
+
+build();
+setCameraMode('overview');
+
+const sceneElement=document.querySelector('a-scene');
+sceneElement.addEventListener('loaded',()=>{
+ sceneElement.resize();
+ setCameraMode('overview');
+});
+
+window.addEventListener('resize',()=>sceneElement.resize());
+
+setInterval(()=>{
+ for(let i=0;i<simSpeed;i++)step();
+},50);
+
+log('Four connected intersections initialised. 26 compound rule templates loaded. Forward/backward chaining and predicate safety checks online. Synthetic incident detection is '+(autoDetection?'enabled':'disabled')+'. Press START CITY to begin.');
+</script>
+</body>
+</html>
